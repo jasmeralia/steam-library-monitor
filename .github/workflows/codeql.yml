@@ -20,7 +20,9 @@ jobs:
     name: Analyze (${{ matrix.language }})
     # Dependabot PR analyses are supported through pull_request, but push
     # analyses on Dependabot-authored squash commits cannot upload results.
-    if: github.event_name != 'push' || github.actor != 'dependabot[bot]'
+    if: >-
+      github.event_name != 'push' ||
+      github.event.head_commit.author.username != 'dependabot[bot]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
