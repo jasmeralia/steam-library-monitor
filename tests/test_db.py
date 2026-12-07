@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from steam_library_monitor.db import Database
@@ -22,7 +23,7 @@ def test_creates_schema_on_empty_db(tmp_path: Path) -> None:
 
     database.initialize()
 
-    with sqlite3.connect(db_path) as connection:
+    with closing(sqlite3.connect(db_path)) as connection:
         tables = {
             row[0]
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -32,7 +33,7 @@ def test_creates_schema_on_empty_db(tmp_path: Path) -> None:
 
 def test_migration_adds_release_year_to_existing_db(tmp_path: Path) -> None:
     db_path = tmp_path / "legacy.db"
-    with sqlite3.connect(db_path) as connection:
+    with closing(sqlite3.connect(db_path)) as connection:
         connection.execute(
             """
             CREATE TABLE apps (
@@ -48,11 +49,12 @@ def test_migration_adds_release_year_to_existing_db(tmp_path: Path) -> None:
             )
             """
         )
+        connection.commit()
 
     database = Database(str(db_path))
     database.initialize()
 
-    with sqlite3.connect(db_path) as connection:
+    with closing(sqlite3.connect(db_path)) as connection:
         columns = {row[1] for row in connection.execute("PRAGMA table_info(apps)")}
     assert "release_year" in columns
     assert "header_image_url" in columns
